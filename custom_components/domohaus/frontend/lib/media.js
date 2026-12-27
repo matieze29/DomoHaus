@@ -1,4 +1,7 @@
 // Full player: artwork, progress, shuffle, repeat, volume, speaker choice and favourites.
+import { openAssist } from "./assist.js";
+import { openAlexa } from "./alexa.js";
+import { openGoogleAssistant } from "./ai.js";
 import { ruleOff } from "./rules.js";
 import { h, icon, supports, slider, entityName, fmtState } from "./util.js";
 import { MEDIA, roundBtn } from "./domains.js";
@@ -179,6 +182,13 @@ export function openPlayer(ctx, entityId) {
   const lists = playlistPicker(ctx, entityId);
   if (lists) sheet.body.append(lists);
 
+  const assistants = ctx.hass.user?.is_admin ? h("div",{style:{display:"grid",gap:"8px",margin:"12px 0"}},
+    h("b",{},t("ai_assistants")),
+    h("button",{class:"hp-btn ghost",onclick:()=>openAssist(ctx,{player:entityId,textOnly:true})},icon("mdi:message-text-outline"),t("ai_title")),
+    h("button",{class:"hp-btn ghost",onclick:()=>openAlexa(ctx)},icon("mdi:amazon-alexa"),"Alexa"),
+    h("button",{class:"hp-btn ghost",onclick:()=>openGoogleAssistant(ctx,entityId)},icon("mdi:google-assistant"),"Google Assistant")) : null;
+  if(assistants) sheet.body.append(assistants);
+
   // Only players with a remote get the switch; everything else stays exactly as it was.
   const rc = ruleOff(ctx, "remote") ? null : remoteFor(ctx.hass, entityId);
   if (!rc) return;
@@ -186,7 +196,7 @@ export function openPlayer(ctx, entityId) {
   sheet.body.append(remote);
   sheet.updaters.push((hass) => remote.update(hass));
   // Speaker grouping and playlists belong to the player, so they go away with it.
-  const playerParts = [view, rooms, lists].filter(Boolean);
+  const playerParts = [view, rooms, lists, assistants].filter(Boolean);
   const pick = h("div", { class: "hp-seg hp-player-tabs" });
   let tab = ctx.settings.device.remoteTab?.[entityId] === "remote" ? "remote" : "player";
   const paint = () => {

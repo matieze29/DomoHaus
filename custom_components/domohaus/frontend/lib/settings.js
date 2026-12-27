@@ -1,4 +1,9 @@
 // Settings sheet: changes show live on the dashboard behind it.
+import { DESIGN_PRESETS, presetLook } from "./designs.js";
+import { aiSettingsBlock } from "./ai.js";
+import { openAssist } from "./assist.js";
+import { openWasteReminder, existingWasteReminder } from "./waste_reminders.js";
+import { openLink } from "./links.js";
 import { h, icon, toggleSwitch, domainOf, entityName, fmtState, uid } from "./util.js";
 import { isStartPanel, panelPathOf } from "./defaultpanel.js";
 import { carDevices, carName, carSlots, carImageUrl, carFuelCandidates } from "./car.js";
@@ -30,7 +35,7 @@ import { PHOTO_EVERY, PHOTO_ORDERS, photoEvery, openPhotoPicker, photoPairsOn } 
 import { camModes, NIGHT_ENTITY_DOMAINS } from "./nightview.js";
 import { controlDevices } from "./camera.js";
 import { linkList, linkSub, linkTarget, createLink } from "./links.js";
-import { THEMES, DARK_CARDS, bgImageUrl, uploadPicture, forgetPicture } from "./look.js";
+import { THEMES, DARK_CARDS, LIGHT_BACKGROUNDS, bgImageUrl, uploadPicture, forgetPicture } from "./look.js";
 import { fuelStations, fuelPrefs, FUEL_KINDS, FUEL_LABEL } from "./fuel.js";
 import { openDiagnostics } from "./diagnostics.js";
 import { lockMode, choosePin } from "./editlock.js";
@@ -207,11 +212,11 @@ function section(title, ...children) {
 /** Step-by-step guides on GitHub, and the one that fits each settings tab. */
 const GUIDES = "https://github.com/alpacalabs-de/hauspanel/blob/main/docs/";
 const GUIDE_OF = { home: "edit", rooms: "areas", security: "security", look: "look", device: "wall-tablet",
-  screen: "wall-tablet", saver: "wall-tablet", navigation: "pages", agenda: "agenda", hide: "hiding", system: "own-settings", access: "access" };
+  screen: "wall-tablet", saver: "wall-tablet", navigation: "pages", agenda: "agenda", ai: "own-settings", hide: "hiding", system: "own-settings", access: "access" };
 
 /** Icon colour per settings tab. */
 const TAB_COLORS = { security: "#ef5f67", home: "#6cc7b2", rooms: "#f6c945", look: "#f06fa5", device: "#4ea5f5",
-  screen: "#3cc7dd", saver: "#7f86f6", navigation: "#a985f5", agenda: "#f39c3c", hide: "#8f9bab", system: "#7f8ea3", access: "#5cc879" };
+  screen: "#3cc7dd", saver: "#7f86f6", navigation: "#a985f5", agenda: "#f39c3c", ai: "#a985f5", hide: "#8f9bab", system: "#7f8ea3", access: "#5cc879" };
 
 /**
  * The areas, grouped by who they are for: what only this screen sees, what everyone on this
@@ -224,7 +229,7 @@ export const SET_GROUPS = [
   // What the pages are fed from, rather than what they look like: the calendars and the weather
   // DomoHaus reads, and the devices it is to leave alone. These used to sit with the pages and in
   // a drawer called "hiding and system", where nobody looked for them.
-  { key: "data", keys: ["agenda", "hide"] },
+  { key: "data", keys: ["agenda", "ai", "hide"] },
   { key: "rest", keys: ["system", "access"] },
 ];
 
@@ -306,19 +311,23 @@ function wasteScheduleBlock(ctx, s, S, draw) {
     const pencil = h("button", { class: "hp-round small", "aria-label": t("waste_edit_schedule") }, icon("mdi:pencil-outline"));
     pencil.addEventListener("click", () => edit(e));
     const rm = h("button", { class: "hp-round small", "aria-label": t("remove") }, icon("mdi:close"));
-    rm.addEventListener("click", () => {
+    const remove = () => {
       S.update((x) => { x.wasteSchedules = normalizeWasteSchedules(x.wasteSchedules).filter((v) => v.id !== e.id); });
       ctx.rerender?.(); draw();
-    });
+    };
+    rm.addEventListener("click",()=>existingWasteReminder(ctx,e) ? confirmDialog(ctx,{title:t("remove"),text:t("waste_reminder_remove_hint"),ok:t("remove"),danger:true,onOk:remove}):remove());
+    const bell=ctx.hass.user?.is_admin ? h("button",{class:"hp-round small","aria-label":t("waste_reminder"),title:t("waste_reminder"),onclick:()=>openWasteReminder(ctx,e)},icon(existingWasteReminder(ctx,e)?"mdi:bell-check-outline":"mdi:bell-plus-outline")):null;
     return h("div", { class: "hp-set-row" },
       h("div", { class: "hp-set-label" }, h("span", {}, h("span", { class: "hp-waste-dot", style: `--bin:${wasteColor(e.kind)}` }), " ", titleOf(e)),
         h("small", {}, e.date + " · " + t("waste_repeat_" + e.repeat))),
-      h("div", { class: "hp-notice-ctl" }, pencil, rm));
+      h("div", { class: "hp-notice-ctl" }, bell, pencil, rm));
   });
   const field = (name, control) => h("label", { style: { display: "grid", gap: "4px", minWidth: "0" } }, h("small", {}, name), control);
   return h("div", { class: "hp-waste-links" },
     h("div", { class: "hp-set-label" }, h("span", {}, icon("mdi:calendar-clock"), " ", t("waste_schedules")), h("small", {}, t("waste_schedules_hint"))),
     ...rows,
+    ctx.hass.user?.is_admin ? h("div",{style:{display:"grid",gap:"5px"}},h("small",{class:"hp-muted"},t("waste_reminder_manage_hint")),
+      h("button",{class:"hp-btn ghost",onclick:()=>openLink({url:"/config/automation"})},icon("mdi:bell-outline"),t("program_full"))):null,
     h("div", { style: { display: "grid", gap: "9px", padding: "8px 0" } },
       field(t("waste_type"), kind), field(t("waste_custom_name"), label),
       field(t("waste_first_date"), date), field(t("waste_repeat"), repeat),
@@ -1010,6 +1019,21 @@ export function openSettings(ctx) {
       b.addEventListener("click", () => { S.update((x) => { x.look.litStyle = v === "glow" ? "glow" : null; }); draw(); });
       return b;
     }));
+    const designs = h("div",{class:"hp-layout-pick"},DESIGN_PRESETS.map(p=>{
+      const b=h("button",{class:"hp-layout-opt",style:{borderColor:ACCENTS[p.accent]}},
+        h("div",{style:{background:p.theme==="light"?LIGHT_BACKGROUNDS[p.background]:BACKGROUNDS[p.background].base,borderRadius:"8px",width:"100%",height:"50px",display:"grid",gridTemplateColumns:p.layout==="list"?"1fr":"1fr 1fr",gap:"4px",padding:"6px",boxSizing:"border-box"}},
+          ...[0,1,2,3].map((n)=>h("span",{style:{background:n===0?ACCENTS[p.accent]:(CARD_COLORS[p.cardColor]||DARK_CARDS[p.cardColor]),borderRadius:"4px"}}))),
+        h("b",{},t("design_"+p.id)),h("small",{},t("layout_"+p.layout)));
+      b.addEventListener("click",()=>confirmDialog(ctx,{title:t("design_"+p.id),text:t("design_confirm"),ok:t("save"),onOk:()=>{
+        S.update(x=>{x.look=presetLook(x.look,p);});
+        S.setDevice("theme",p.theme);
+        if(kind!=="security"){S.setDevice(layKey,p.layout);S.setDevice("tileSize",p.tileSize);}
+        ctx._applyLook?.();ctx.rerender?.();draw();
+      }}));
+      return b;
+    }));
+    add("look",section(t("design_title"),h("p",{class:"hp-muted small"},t("design_hint")),designs));
+    if(isAdmin) add("ai",section(t("ai_title"),aiSettingsBlock(ctx,()=>openAssist(ctx,{textOnly:true}))));
     add("look", section(t("look"), row(h("span", {}, t("theme"), " ", h("span", { class: "hp-set-own" }, t("theme_screen"))), themeSeg, t("theme_hint")), preview,
       row(t("lit_style"), litSeg),
       glow ? null : h("div", { class: "hp-set-title" }, t("card_color")), glow ? null : h("small", {}, t("card_color_hint")),
@@ -1909,6 +1933,7 @@ export function openSettings(ctx) {
       ["saver", "mdi:weather-night", t("nv_title")],
       kind !== "security" ? ["navigation", "mdi:dock-bottom", t("navigation")] : null,
       ["agenda", kind === "security" ? "mdi:weather-partly-cloudy" : "mdi:calendar-blank-outline", kind === "security" ? t("weather") : t("agenda_weather")],
+      ["ai", "mdi:robot-outline", t("ai_title")],
       ["hide", "mdi:eye-off-outline", t("hiding")],
       ["system", "mdi:cog-outline", t("system")],
       ["access", "mdi:account-lock-outline", t("set_tab_access")],

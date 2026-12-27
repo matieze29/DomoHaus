@@ -206,7 +206,7 @@ test("every settings area sits in exactly one group, and the groups are in readi
   // vanish from the list, with nothing to show it is missing — so this is the test that catches it.
   const all = groupedKeys();
   const expected = ["device", "screen", "saver", "home", "rooms", "security", "agenda",
-    "navigation", "look", "hide", "system", "access"];
+    "navigation", "look", "ai", "hide", "system", "access"];
   assert.deepEqual([...all].sort(), [...expected].sort());
   // None twice: a key in two groups would draw two rows for one page.
   assert.equal(new Set(all).size, all.length);

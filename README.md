@@ -32,6 +32,14 @@ Los paneles se abrirán como DomoHaus, DomoHaus Mobile y DomoHaus Security. El m
 
 Para la instalación manual, consulta [LEEME.txt](custom_components/domohaus/LEEME.txt).
 
+## 🆕 Versión 1.45.0: diseños, avisos e inteligencia artificial
+
+- **Ajustes → Apariencia → Diseños de panel:** seis estilos listos para aplicar (Nórdico luminoso, Cine nocturno, Hogar natural, Aurora cristal, Industrial compacto y Atardecer mediterráneo). Cambian la composición y el aspecto sin eliminar las tarjetas, páginas o dispositivos. Los colores son del panel; la distribución y el tema son de la pantalla.
+- **Recogidas programadas:** en la lista de recogidas manuales, pulsa la campana y elige una hora y el mismo día o 1, 2, 3 o 7 días de antelación. El aviso es una automatización nativa de Home Assistant, con notificación persistente y, según tus integraciones, aviso adicional por Alexa, móvil o difusión de Google Assistant. Funciona con DomoHaus cerrado. Si cambias o eliminas una recogida, ajusta también el aviso en el editor de automatizaciones de HA: son independientes.
+- **Ajustes → Conexión IA (administradores):** conecta OpenAI Conversation, Google Gemini, Ollama, Google Assistant SDK y Alexa Devices mediante Home Assistant. Selecciona un agente de conversación, motor TTS y destino de audio. No se almacenan claves API en DomoHaus. Los proveedores en la nube pueden tener costes y requisitos propios. ChatGPT Plus no incluye créditos API.
+- **Altavoces y TV:** abre un reproductor y entra en Asistentes de voz e IA. Puedes enviar texto a un agente, solicitar que lea la respuesta en un reproductor compatible, acceder al centro Alexa o enviar comandos de Google Assistant SDK. La voz de Assist se configura en Home Assistant; la conversación del navegador es por texto. Google Assistant y Gemini son servicios distintos. DomoHaus no convierte los micrófonos de Echo o Google Home en micrófonos de ChatGPT.
+- Nuevos textos en español e inglés. Disponibilidad según versión, entidades, permisos e integraciones de Home Assistant.
+
 ## 🆕 Versión 1.44.0: centro de Alexa
 
 En los indicadores de Inicio, abre **Alexa** (administradores). DomoHaus no conecta directamente con Amazon ni guarda sus credenciales: instala y configura primero [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) o [Alexa Media Player](https://github.com/alandtse/alexa_media_player). La integración de terceros utiliza una API no oficial; las funciones disponibles pueden variar por cuenta, dispositivo, idioma y versión.
