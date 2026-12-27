@@ -1,7 +1,7 @@
 """Constants for DomoHaus."""
 
 DOMAIN = "domohaus"
-VERSION = "1.43.0"
+VERSION = "1.44.0"
 PANEL_URL = "domohaus"
 # The DomoHausMobile's internal name. It stays "domohausphone" everywhere inside: the stored settings
 # (domohaus.settings.domohausphone and every user's own copy), the panel field of the websocket

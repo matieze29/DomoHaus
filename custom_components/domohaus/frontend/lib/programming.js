@@ -5,6 +5,7 @@ import { t } from "./i18n.js";
 import { openSheet } from "./dialogs.js";
 import { openLink } from "./links.js";
 import { hideMatcher } from "./model.js";
+import { alexaInventory, alexaCommandCall } from "./alexa.js";
 
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const SWITCH_DOMAINS = ["light", "switch", "fan", "input_boolean"];
@@ -13,7 +14,7 @@ const ENTITY = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const domain = (id) => id.split(".")[0];
 
 /** Build a normal HA automation using legacy-compatible YAML keys (also supported by new HA). */
-export function buildAutomation(spec, states) {
+export function buildAutomation(spec, states, alexa = { targets: [], routines: [] }) {
   const name = String(spec.name || "").trim();
   if (!name) throw new Error("name");
   let trigger;
@@ -41,6 +42,14 @@ export function buildAutomation(spec, states) {
     if (!ENTITY.test(id) || !states[id] || !ACTION_DOMAINS.includes(d)) throw new Error("target");
     const service = d === "automation" ? "trigger" : SWITCH_DOMAINS.includes(d) && spec.operation === "turn_off" ? "turn_off" : "turn_on";
     action = { service: d + "." + service, target: { entity_id: id }, ...(d === "automation" ? { data: { skip_condition: false } } : {}) };
+  } else if (spec.action === "alexa") {
+    const target = alexa.targets.find((a) => a.key === spec.alexaTarget);
+    const call = alexaCommandCall(target, spec.alexaCommand, spec.alexaMode === "routine" && target?.kind === "community" ? "routine" : "command");
+    if (!call) throw new Error("alexa");
+    action = { service: call[0] + "." + call[1], data: call[2] };
+  } else if (spec.action === "alexa_routine") {
+    if (!alexa.routines.includes(spec.alexaRoutine) || !states[spec.alexaRoutine]) throw new Error("alexa routine");
+    action = { service: "button.press", target: { entity_id: spec.alexaRoutine } };
   } else throw new Error("action");
   return { alias: name, description: "Created with DomoHaus", trigger: [trigger], condition: conditions, action: [action], mode: "single" };
 }
@@ -77,7 +86,16 @@ export function openProgramming(ctx) {
   source.addEventListener("change", () => { current.textContent = ctx.hass.states[source.value]?.state ?? ""; });
   const timeFields = h("div", { style: { display: "grid", gap: "8px" } }, field(t("program_time"), time), weekdays);
   const stateFields = h("div", { style: { display: "grid", gap: "8px" } }, field(t("program_source"), source), current, field(t("program_to"), state));
-  const action = select([["notification", t("program_notification")], ["entity", t("program_entity_action")]]);
+  const alexa = alexaInventory(ctx.hass, ctx.settings.s.hide);
+  const action = select([["notification", t("program_notification")], ["entity", t("program_entity_action")],
+    ...(alexa.targets.length ? [["alexa", t("alexa_command")]] : []), ...(alexa.routines.length ? [["alexa_routine", t("alexa_routines")]] : [])]);
+  const alexaTarget = select(alexa.targets.map((a) => [a.key, a.label + " · " + (a.kind === "official" ? "Alexa Devices" : "Alexa Media Player")]));
+  const alexaMode = select([["command",t("alexa_command")],["routine",t("alexa_routine_command")]]);
+  const alexaCommand = input("text");
+  alexaCommand.placeholder = t("alexa_example_command");
+  const alexaRoutine = select(options(alexa.routines));
+  const alexaFields = h("div", { style: { display: "grid", gap: "8px" } }, field(t("alexa_device"),alexaTarget),field(t("alexa_type"),alexaMode),field(t("alexa_command"),alexaCommand));
+  const alexaRoutineField = field(t("alexa_routines"), alexaRoutine);
   const message = input("text");
   const target = select(options(ids.filter((id) => ACTION_DOMAINS.includes(domain(id)))));
   const operation = select([["turn_on", t("program_turn_on")], ["turn_off", t("program_turn_off")]]);
@@ -88,6 +106,8 @@ export function openProgramming(ctx) {
     stateFields.hidden = trigger.value !== "state";
     messageField.hidden = action.value !== "notification";
     targetFields.hidden = action.value !== "entity";
+    alexaFields.style.display = action.value === "alexa" ? "grid" : "none";
+    alexaRoutineField.style.display = action.value === "alexa_routine" ? "grid" : "none";
     // Inline display:grid would override the browser user-agent hidden style.
     timeFields.style.display = timeFields.hidden ? "none" : "grid";
     stateFields.style.display = stateFields.hidden ? "none" : "grid";
@@ -105,7 +125,8 @@ export function openProgramming(ctx) {
     let config;
     try {
       config = buildAutomation({ name: name.value, trigger: trigger.value, time: time.value, days: checks.filter(([, c]) => c.checked).map(([d]) => d),
-        source: source.value, to: state.value, action: action.value, message: message.value, target: target.value, operation: operation.value }, ctx.hass.states);
+        source: source.value, to: state.value, action: action.value, message: message.value, target: target.value, operation: operation.value,
+        alexaTarget: alexaTarget.value, alexaCommand: alexaCommand.value, alexaMode: alexaMode.value, alexaRoutine: alexaRoutine.value }, ctx.hass.states, alexaInventory(ctx.hass, ctx.settings.s.hide));
     } catch { status.textContent = t("program_invalid"); return; }
     const currentIds = visibleProgrammingEntities(ctx);
     if ((trigger.value === "state" && !currentIds.includes(source.value)) || (action.value === "entity" && !currentIds.includes(target.value))) {
@@ -125,7 +146,7 @@ export function openProgramming(ctx) {
   });
   const form = h("div", { style: { display: "grid", gap: "10px" } },
     field(t("program_name"), name), field(t("program_trigger"), trigger), timeFields, stateFields,
-    field(t("program_action"), action), messageField, targetFields, save, status);
+    field(t("program_action"), action), messageField, targetFields, alexaFields, alexaRoutineField, save, status);
   const list = h("div", { class: "hp-qlist", style: { display: "grid", gap: "5px" } });
   for (const id of ids.filter((id) => domain(id) === "automation")) {
     const confId = ctx.hass.states[id]?.attributes.id;

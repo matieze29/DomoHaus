@@ -32,6 +32,16 @@ Los paneles se abrirán como DomoHaus, DomoHaus Mobile y DomoHaus Security. El m
 
 Para la instalación manual, consulta [LEEME.txt](custom_components/domohaus/LEEME.txt).
 
+## 🆕 Versión 1.44.0: centro de Alexa
+
+En los indicadores de Inicio, abre **Alexa** (administradores). DomoHaus no conecta directamente con Amazon ni guarda sus credenciales: instala y configura primero [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/) o [Alexa Media Player](https://github.com/alandtse/alexa_media_player). La integración de terceros utiliza una API no oficial; las funciones disponibles pueden variar por cuenta, dispositivo, idioma y versión.
+
+- Detecta dispositivos Echo, permite abrir sus controles multimedia, enviar comandos editables y ejecutar las rutinas expuestas como botones por Alexa Devices. Alexa Media Player también admite ejecutar rutinas por su nombre exacto.
+- Incluye ejemplos editables de comandos para crear y cancelar alarmas, temporizadores y recordatorios. Muestra los sensores de próximos eventos si la integración los expone. Enviar una solicitud a Home Assistant no confirma que Alexa haya aceptado el comando.
+- Envía mensajes hablados y anuncios a los destinos compatibles que expone la integración.
+- **Drop In:** muestra el estado de privacidad disponible en Alexa Devices y abre el control nativo de Home Assistant. Alexa Media Player permite solicitar una notificación en el móvil para abrir Drop In. DomoHaus no inicia llamadas de audio/vídeo ni activa micrófonos o cámaras. La llamada se completa desde la aplicación Alexa.
+- En **Automatizaciones y alarmas**, puedes programar comandos Alexa o rutinas expuestas como botones mediante disparadores horarios o por estado de una entidad. Home Assistant ejecuta las automatizaciones sin el navegador abierto.
+
 ## 🆕 Versión 1.43.0: recogidas y automatizaciones
 
 ### Recogidas domésticas

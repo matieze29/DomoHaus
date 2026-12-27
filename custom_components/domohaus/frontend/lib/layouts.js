@@ -1,3 +1,4 @@
+import { openAlexa, alexaInventory } from "./alexa.js";
 import { openProgramming } from "./programming.js";
 // Layouts and the building blocks they share: home status, scenes, room cards, room view, room menu.
 import { isTodoKey, todoOfKey, todoCard, TODO_PREFIX } from "./todocard.js";
@@ -178,9 +179,9 @@ export function statusBlock(ctx, { compact = false } = {}) {
  * The home at a glance: round category chips (light, climate, security, energy, today) and "All lights off".
  * Each chip leads to its page where there is one.
  */
-export const CAT_DEFAULTS = { light: true, climate: true, shades: true, security: true, energy: true, today: true, waste: true, programming: true, parcels: true, fuel: true, maint: true, leave: true, modes: true, xmas: true, appliances: true, media: true, motion: false };
+export const CAT_DEFAULTS = { light: true, climate: true, shades: true, security: true, energy: true, today: true, waste: true, programming: true, alexa: true, parcels: true, fuel: true, maint: true, leave: true, modes: true, xmas: true, appliances: true, media: true, motion: false };
 
-export const CAT_ORDER = ["light", "climate", "shades", "security", "energy", "today", "waste", "programming", "parcels", "appliances", "media", "motion", "fuel", "maint", "leave", "modes", "xmas"];
+export const CAT_ORDER = ["light", "climate", "shades", "security", "energy", "today", "waste", "programming", "alexa", "parcels", "appliances", "media", "motion", "fuel", "maint", "leave", "modes", "xmas"];
 
 export function homeCats(ctx) {
   const box = h("div", { class: "hp-cats" });
@@ -221,6 +222,8 @@ export function homeCats(ctx) {
   const waste = hasWaste ? chip("waste", "mdi:delete-variant", t("waste"), () => openWaste(ctx, mergeWastePickups(ctx._waste?.list, manualPickups(ctx.settings.s.wasteSchedules)))) : null;
   const programming = ctx.hass.user?.is_admin ? chip("programming", "mdi:calendar-clock", t("program_title"), () => openProgramming(ctx)) : null;
   if (programming) programming.val.textContent = t("program_sub_short");
+  const alexa = ctx.hass.user?.is_admin ? chip("alexa", "mdi:amazon-alexa", "Alexa", () => openAlexa(ctx)) : null;
+  if (alexa) { const n = alexaInventory(ctx.hass, ctx.settings.s.hide).targets.length; alexa.val.textContent = n ? t("alexa_devices_n", { n }) : t("alexa_connect"); }
   // Parcels: only with a parcel integration, and on Home only while one is coming or just came.
   const parcels = hasParcels(ctx.hass) ? chip("parcels", "mdi:package-variant-closed", t("parcels"), () => openParcels(ctx)) : null;
   // Fuel prices: only with the Tankerkönig integration; on by default, and hidden only by hand (#178).
