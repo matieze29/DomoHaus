@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DomoHaus",
+        "description": "Añade DomoHaus, DomoHaus Mobile y DomoHaus Security a la barra lateral, organizados según tus habitaciones, plantas y dispositivos."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DomoHaus ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Quién ve los paneles",
+        "description": "Activa un panel aquí para mostrarlo solo a los administradores. Los demás no lo verán en la barra lateral y no podrán abrirlo.",
+        "data": {
+          "admin_domohaus": "DomoHaus solo para administradores",
+          "admin_domohausmobile": "DomoHaus Mobile solo para administradores",
+          "admin_domohaussecurity": "DomoHaus Security solo para administradores"
+        }
+      }
+    }
+  }
+}

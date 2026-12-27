@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DomoHaus",
+        "description": "DomoHaus, DomoHaus Mobile ve DomoHaus Security'i kenar çubuğuna ekler; odalarına, katlarına ve cihazlarına göre düzenler."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DomoHaus zaten kurulu."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Panelleri kim görsün",
+        "description": "Bir paneli buradan açarak yalnızca yöneticilere göster. Diğer kullanıcılar onu kenar çubuğunda görmez ve açamaz.",
+        "data": {
+          "admin_domohaus": "DomoHaus yalnızca yöneticiler için",
+          "admin_domohausmobile": "DomoHaus Mobile yalnızca yöneticiler için",
+          "admin_domohaussecurity": "DomoHaus Security yalnızca yöneticiler için"
+        }
+      }
+    }
+  }
+}

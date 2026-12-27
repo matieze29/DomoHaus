@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DomoHaus",
+        "description": "Добавляет панели DomoHaus, DomoHaus Mobile и DomoHaus Security в боковое меню, автоматически распределяя ваши комнаты, этажи и устройства."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Интеграция DomoHaus уже настроена."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Видимость панелей",
+        "description": "Включите переключатель напротив панели, чтобы показывать её только администраторам. Остальные пользователи не увидят её в боковом меню и не смогут открыть.",
+        "data": {
+          "admin_domohaus": "DomoHaus только для администраторов",
+          "admin_domohausmobile": "DomoHaus Mobile только для администраторов",
+          "admin_domohaussecurity": "DomoHaus Security только для администраторов"
+        }
+      }
+    }
+  }
+}

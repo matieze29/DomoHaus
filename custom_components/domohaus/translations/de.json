@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DomoHaus",
+        "description": "Fügt DomoHaus, DomoHaus Mobile und DomoHaus Security zur Seitenleiste hinzu, geordnet nach deinen Räumen, Etagen und Geräten."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DomoHaus ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Wer die Panels sieht",
+        "description": "Schalte ein Panel hier ein, damit es nur Administratoren sehen. Alle anderen sehen es nicht in der Seitenleiste und können es nicht öffnen.",
+        "data": {
+          "admin_domohaus": "DomoHaus nur für Admins",
+          "admin_domohausmobile": "DomoHaus Mobile nur für Admins",
+          "admin_domohaussecurity": "DomoHaus Security nur für Admins"
+        }
+      }
+    }
+  }
+}

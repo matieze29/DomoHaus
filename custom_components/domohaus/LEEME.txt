@@ -1,0 +1,47 @@
+DOMOHAUS — edición personal basada en HausPanel 1.42.0
+Código fuente original: https://github.com/alpacalabs-de/hauspanel
+Revisión del ZIP facilitado: cebea537355a1a65c764a7f0612e7fae94a1cb1c
+Licencia: MIT, copyright 2026 Alpaca Labs (ver LICENSE). Fork no oficial.
+
+NOVEDADES
+- Integración propia domohaus; paneles DomoHaus, DomoHaus Mobile y DomoHaus Security.
+- Direcciones independientes: /domohaus, /domohausmobile, /domohaussecurity.
+- Configuración propia, claves WebSocket, temporizadores y recursos frontend con nombres separados.
+- En modo edición, Añadir dispositivos: carpetas Automatizaciones, Sensores, Ayudantes y controles y Todas las entidades.
+- Los sensores de diagnóstico visibles, automatizaciones sin habitación y ayudantes se pueden añadir manualmente; se conservan las exclusiones de Home Assistant y DomoHaus.
+- Los selectores principales ya no tienen un límite fijo de resultados accesibles. Se puede pulsar Mostrar todos en búsquedas y carpetas grandes. Atención: mostrar miles de filas puede ralentizar una tablet.
+- Una habitación con solo sensores muestra todas sus lecturas, no solo las primeras 12.
+- Pulsa una automatización para abrir su ficha nativa de Home Assistant: permite los controles que HA autorice, como habilitar/deshabilitar y ejecutar manualmente. El simple toque no ejecuta la automatización.
+- Se preservan las reglas de acceso de administrador; no se suprimen límites técnicos ni protecciones de acceso.
+- Icono nuevo; fuente JavaScript modular para editar sin recompilar. Se retiró el bundle precompilado original para que no oculte cambios en los módulos. Se puede reconstruir el bundle si se necesita.
+- La vinculación con Alexa, Music Assistant, Conga y el resto de dispositivos depende de las integraciones de Home Assistant.
+
+INSTALACIÓN MANUAL
+1. Crea una copia de seguridad de Home Assistant.
+2. Descomprime este ZIP. Copia solamente custom_components/domohaus dentro de la carpeta custom_components de la configuración real de Home Assistant. No copies la carpeta entera DomoHaus como otro nivel.
+3. No reemplaces ni elimines custom_components/hauspanel. No copies ni modifiques sus archivos .storage.
+4. Reinicia Home Assistant por completo.
+5. Ajustes > Dispositivos y servicios > Añadir integración > DomoHaus.
+6. Aparecerán los tres paneles DomoHaus. Abre el primero, entra en modo edición y pulsa + Añadir dispositivos.
+7. Si no aparece, revisa Ajustes > Sistema > Registros; limpia la caché del navegador y haz una recarga completa.
+En Ubuntu/Docker, docker inspect permite localizar el volumen /config y su ruta en el anfitrión.
+Reversión: elimina la entrada DomoHaus en Dispositivos y servicios, retira solo custom_components/domohaus y reinicia. No borres la integración HausPanel.
+
+EDICIÓN
+custom_components/domohaus/frontend/domohaus.js: interfaz principal
+custom_components/domohaus/frontend/lib/dialogs.js: selector ampliado
+custom_components/domohaus/frontend/lib/model.js: catálogo y descubrimiento
+custom_components/domohaus/frontend/lib/styles.js: apariencia
+custom_components/domohaus/frontend/lib/domains.js: comportamiento
+custom_components/domohaus/frontend/lib/lang/es.js: textos en español
+
+PRUEBAS Y LIMITACIONES
+Se han validado Python y JSON sintácticamente. La suite original de JavaScript
+en este entorno obtuvo 946/947 pruebas correctas; DomoHaus obtuvo 949/950
+antes de la última ampliación de permisos. La única prueba fallida en ambas
+versiones corresponde a la gestión de un clic táctil tardío (A274, Node 24).
+Las pruebas de catálogo, automatizaciones y límites del nuevo selector pasan.
+No se ha arrancado un Home Assistant real en este entorno. Se recomienda probar
+primero en una instancia de pruebas o con una copia de seguridad.
+Los enlaces de documentación y atribución remiten al proyecto original.
+No envíes errores de este fork a los mantenedores del proyecto original.

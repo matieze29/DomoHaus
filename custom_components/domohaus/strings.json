@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DomoHaus",
+        "description": "Adds DomoHaus, DomoHaus Mobile and DomoHaus Security to the sidebar, laid out from your rooms, floors and devices."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DomoHaus is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Who sees the panels",
+        "description": "Switch a panel on here to show it only to administrators. Everyone else won't see it in the sidebar and can't open it.",
+        "data": {
+          "admin_domohaus": "DomoHaus only for admins",
+          "admin_domohausmobile": "DomoHaus Mobile only for admins",
+          "admin_domohaussecurity": "DomoHaus Security only for admins"
+        }
+      }
+    }
+  }
+}

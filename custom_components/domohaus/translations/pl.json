@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DomoHaus",
+        "description": "Dodaje DomoHaus, DomoHaus Mobile i DomoHaus Security do panelu bocznego, z układem opartym na Twoich obszarach, piętrach i urządzeniach."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DomoHaus jest już skonfigurowany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kto widzi panele",
+        "description": "Włącz panel tutaj, aby pokazać go tylko administratorom. Pozostali nie zobaczą go w panelu bocznym i nie będą mogli go otworzyć.",
+        "data": {
+          "admin_domohaus": "DomoHaus tylko dla administratorów",
+          "admin_domohausmobile": "DomoHaus Mobile tylko dla administratorów",
+          "admin_domohaussecurity": "DomoHaus Security tylko dla administratorów"
+        }
+      }
+    }
+  }
+}

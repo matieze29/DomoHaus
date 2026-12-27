@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DomoHaus",
+        "description": "Ajoute DomoHaus, DomoHaus Mobile et DomoHaus Security à la barre latérale, organisés selon vos pièces, étages et appareils."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DomoHaus est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Qui voit les panneaux",
+        "description": "Activez un panneau ici pour le réserver aux administrateurs. Les autres ne le verront pas dans la barre latérale et ne pourront pas l'ouvrir.",
+        "data": {
+          "admin_domohaus": "DomoHaus réservé aux administrateurs",
+          "admin_domohausmobile": "DomoHaus Mobile réservé aux administrateurs",
+          "admin_domohaussecurity": "DomoHaus Security réservé aux administrateurs"
+        }
+      }
+    }
+  }
+}

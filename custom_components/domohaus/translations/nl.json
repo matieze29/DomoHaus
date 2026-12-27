@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "DomoHaus",
+        "description": "Voegt DomoHaus, DomoHaus Mobile en DomoHaus Security toe aan de zijbalk, ingedeeld op basis van je kamers, verdiepingen en apparaten."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "DomoHaus is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Wie ziet de panelen",
+        "description": "Zet hier een paneel aan om het alleen aan beheerders te tonen. Anderen zien het niet in de zijbalk en kunnen het niet openen.",
+        "data": {
+          "admin_domohaus": "DomoHaus alleen voor beheerders",
+          "admin_domohausmobile": "DomoHaus Mobile alleen voor beheerders",
+          "admin_domohaussecurity": "DomoHaus Security alleen voor beheerders"
+        }
+      }
+    }
+  }
+}
