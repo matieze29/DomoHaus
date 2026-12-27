@@ -6,7 +6,7 @@ import { hideMatcher } from "./model.js";
 import { openSheet } from "./dialogs.js";
 import { t } from "./i18n.js";
 
-const WASTE = /abfall|m(ü|ue)ll|waste|trash|garbage|recycl|tonne|\bbin\b|bins|afval|d(é|e)chet|poubelle|basura|residuos|rifiuti|odpad|sopor|avfall/i;
+const WASTE = /abfall|m(ü|ue)ll|waste|trash|garbage|recycl|tonne|\bbin\b|bins|afval|d(é|e)chet|poubelle|basura|residuos|recogida|recollida|deixalles|fem[s]?|poda|césped|cesped|sacas|muebles|mobles|enseres|voluminos|rifiuti|odpad|sopor|avfall/i;
 
 /**
  * The calendars and day-count sensors that tell about pickups. `hide` are DomoHaus's hide rules
@@ -52,16 +52,67 @@ function sensorTypes(hass, id, nextDay) {
 /** Colour and icon by kind of bin, from the words in the event (German and English, a few others). */
 export function wasteKind(text) {
   const s = String(text || "").toLowerCase();
-  if (/gelb|yellow|plastic|plastik|verpack|packag|wertstoff|pmd|lvp/.test(s)) return { kind: "yellow", color: "#f6c945" };
-  if (/papier|paper|pappe|cardboard|karton|blau|blue/.test(s)) return { kind: "paper", color: "#4ea5f5" };
-  if (/bio|organic|garden|gr(ü|ue)n|braun|brown|kompost|compost|food|gft/.test(s)) return { kind: "bio", color: "#a2763f" };
-  if (/glas|glass/.test(s)) return { kind: "glass", color: "#5cc879" };
-  if (/sperr|bulky|grobvuil|encombrant/.test(s)) return { kind: "bulky", color: "#a985f5" };
-  if (/rest|residual|grau|grey|gray|schwarz|black|general|household|haus/.test(s)) return { kind: "rest", color: "#8f9bab" };
+  if (/césped|cesped|poda|sacas?\b|restos? vegetales|garden waste|grass|green waste|jardiner[ií]a|gespa|restes vegetals/.test(s)) return { kind: "garden", color: "#78b956" };
+  if (/sperr|bulky|grobvuil|encombrant|muebles|mobles|enseres|voluminos|electrodomésticos|electrodomesticos/.test(s)) return { kind: "bulky", color: "#a985f5" };
+  if (/gelb|yellow|plastic|plástic|plastik|verpack|packag|wertstoff|pmd|lvp|envases|envasos|latas/.test(s)) return { kind: "yellow", color: "#f6c945" };
+  if (/papier|paper|papel|cart[oó]n|cartr[oó]|pappe|cardboard|karton|blau|blue/.test(s)) return { kind: "paper", color: "#4ea5f5" };
+  if (/bio|organic|orgánic|orgànic|garden|gr(ü|ue)n|braun|brown|kompost|compost|food|gft/.test(s)) return { kind: "bio", color: "#a2763f" };
+  if (/glas|glass|vidrio|vidre/.test(s)) return { kind: "glass", color: "#5cc879" };
+  if (/rest|residual|grau|grey|gray|schwarz|black|general|household|haus|basura|rechazo|rebuig/.test(s)) return { kind: "rest", color: "#8f9bab" };
   return { kind: "other", color: "#6cc7b2" };
 }
 
-const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// Manual collection dates are local days, with optional repeat intervals in days.
+export const WASTE_HORIZON = 60;
+export const WASTE_REPEATS = [0, 7, 14, 28];
+export const WASTE_TYPES = ["rest", "bio", "paper", "yellow", "glass", "garden", "bulky", "other"];
+const kindColors = { rest: "#8f9bab", bio: "#a2763f", paper: "#4ea5f5", yellow: "#f6c945", glass: "#5cc879", garden: "#78b956", bulky: "#a985f5", other: "#6cc7b2" };
+const kindIcons = { garden: "mdi:leaf", bulky: "mdi:sofa-outline", paper: "mdi:package-variant", yellow: "mdi:recycle", glass: "mdi:bottle-soda-outline", bio: "mdi:food-apple-outline" };
+export const wasteIcon = (kind) => kindIcons[kind] || "mdi:delete-variant";
+export const wasteColor = (kind) => kindColors[kind] || kindColors.other;
+export function manualPickupDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  return dayKey(date) === value ? date : null;
+}
+export function normalizeWasteSchedules(entries) {
+  if (!Array.isArray(entries)) return [];
+  const seen = new Set();
+  return entries.filter((e) => {
+    if (!e || typeof e.id !== "string" || !e.id || seen.has(e.id) || !WASTE_TYPES.includes(e.kind)
+      || !manualPickupDate(e.date) || !WASTE_REPEATS.includes(e.repeat) || typeof e.label !== "string") return false;
+    seen.add(e.id);
+    return true;
+  }).map((e) => ({ id: e.id, kind: e.kind, date: e.date, repeat: e.repeat, label: e.label.trim() }));
+}
+export function manualPickups(entries, { now = new Date(), days = WASTE_HORIZON } = {}) {
+  const start = startOfDay(now);
+  const end = addDays(start, days);
+  const out = [];
+  for (const e of normalizeWasteSchedules(entries)) {
+    const first = manualPickupDate(e.date);
+    const elapsed = Math.round((start - first) / 86400e3);
+    const offset = e.repeat && elapsed > 0 ? Math.ceil(elapsed / e.repeat) * e.repeat : 0;
+    for (let day = addDays(first, offset); day < end; day = addDays(day, e.repeat)) {
+      if (day >= start) out.push({ day, key: dayKey(day), what: e.label || t("waste_type_" + e.kind), src: "manual", kind: e.kind, color: wasteColor(e.kind) });
+      if (!e.repeat) break;
+    }
+  }
+  return out.sort((a, b) => a.day - b.day || a.what.localeCompare(b.what));
+}
+/** Merge manual and HA pickups, while keeping unrelated items on the same day. */
+export function mergeWastePickups(automatic, manual) {
+  const seen = new Set();
+  return [...(manual || []), ...(automatic || [])].filter((p) => {
+    const key = pickupId(p);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => a.day - b.day || a.what.localeCompare(b.what));
+}
 
 /** All-day events give a date ("2026-11-10"), others a date and time; both as a local day. */
 function eventDay(ev) {
@@ -174,7 +225,7 @@ export const pickupId = (p) => `${p.key}|${String(p.what || "").trim().toLowerCa
  * counts, so a helper nobody reset since last time doesn't stand for this pickup. Linked kinds follow
  * their entity everywhere, on every panel; the others keep the tap in the popup.
  */
-export const WASTE_KINDS = ["rest", "bio", "paper", "yellow", "glass", "bulky", "other"];
+export const WASTE_KINDS = WASTE_TYPES;
 export const LINK_DOMAINS = ["input_boolean", "switch", "binary_sensor"];
 export const wasteLink = (links, p) => {
   const l = links?.[p?.kind];
@@ -245,9 +296,9 @@ export function whenText(hass, day, now = new Date()) {
 
 /** The popup: the next two weeks, one line per day with a coloured bin for each kind. */
 export function openWaste(ctx, pickups) {
-  const sheet = openSheet(ctx, { title: t("waste"), subtitle: t("waste_sub"), cls: "qsheet waste" });
+  const sheet = openSheet(ctx, { title: t("waste"), subtitle: t("waste_upcoming"), cls: "qsheet waste" });
   if (!pickups.length) {
-    sheet.body.append(h("div", { class: "hp-qempty" }, t("waste_none")));
+    sheet.body.append(h("div", { class: "hp-qempty" }, t("waste_none_upcoming")));
     return;
   }
   const byDay = new Map();
@@ -263,7 +314,7 @@ export function openWaste(ctx, pickups) {
     if (soon) soonRows++;
     // Today's and tomorrow's bins are buttons: a tap marks the bin as taken out, the chip lets it go.
     const bins = items.map((p) => {
-      if (!soon || !ctx.settings?.update) return h("span", { class: "bin", style: `--bin:${p.color}` }, icon("mdi:delete-variant"));
+      if (!soon || !ctx.settings?.update) return h("span", { class: "bin", style: `--bin:${p.color}` }, icon(wasteIcon(p.kind)));
       const link = wasteLink(links(), p);
       const call = link ? linkCall(link, true) : null;
       // A bin that a sensor reports can't be ticked here: it shows what the sensor says.
@@ -274,7 +325,7 @@ export function openWaste(ctx, pickups) {
         b.classList.toggle("done", done);
         b.setAttribute("aria-pressed", String(done));
         b.title = link && !call ? t("waste_link_sensor") : done ? t("waste_out_undo") : t("waste_out");
-        b.replaceChildren(icon(done ? "mdi:check-bold" : "mdi:delete-variant"));
+        b.replaceChildren(icon(done ? "mdi:check-bold" : wasteIcon(p.kind)));
       };
       paint();
       b.addEventListener("click", () => {

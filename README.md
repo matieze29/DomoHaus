@@ -32,6 +32,18 @@ Los paneles se abrirán como DomoHaus, DomoHaus Mobile y DomoHaus Security. El m
 
 Para la instalación manual, consulta [LEEME.txt](custom_components/domohaus/LEEME.txt).
 
+## 🆕 Versión 1.43.0: recogidas y automatizaciones
+
+### Recogidas domésticas
+
+En **Ajustes de DomoHaus → Inicio → Indicadores de estado → Recogidas**, añade fechas para basura general, orgánicos, papel/cartón, envases, vidrio, sacas de césped y poda, muebles y recogidas personalizadas. Puedes configurarlas una vez, cada semana, cada dos semanas o cada cuatro semanas. El panel muestra los próximos 60 días, permite marcar cada recogida como preparada y sigue leyendo los calendarios de residuos de Home Assistant. Las fechas municipales deben introducirse manualmente o venir de un calendario compatible.
+
+### Automatizaciones y alarmas
+
+Abre **Automatizaciones y alarmas** en los indicadores de Inicio (administradores). El formulario rápido permite programar disparadores por hora y días de la semana o por cambio de estado de una entidad, con una acción que ejecuta una automatización, un script, una escena, enciende/apaga un dispositivo compatible o genera una notificación persistente de Home Assistant. Para alarmas sonoras, Alexa, alarmas de seguridad, condiciones y disparadores avanzados, abre el editor nativo de HA desde el mismo menú. La automatización se guarda en Home Assistant; no depende del navegador abierto y debe revisarse antes de usarla.
+
+Nuevas opciones disponibles en español e inglés (otros idiomas utilizan inglés para los nuevos textos).
+
 ## 🔧 Cambios de la versión 1.42.0
 
 - Identificadores, paneles, rutas y configuración independientes.

@@ -1,5 +1,7 @@
 // Spanish texts. Keys and {placeholders} as in English.
 export default {
+
+
   cal_month: "Mes",
   cal_week: "Semana",
   cal_new_event: "Nuevo evento",
@@ -1027,7 +1029,7 @@ hide_sidebar: "Ocultar la barra lateral de Home Assistant",
   hint_no_floor_fix: "Algunas habitaciones tienen planta y estas no, así que aparecen bajo su propio título.",
   hint_cams_down: "Cámaras no accesibles: {n}",
   hint_cams_down_fix: "Aparecen sin conexión en la página de Seguridad. Revísalas o desactívalas en Ajustes → Seguridad.",
-  waste: "Basura",
+  waste: "Recogidas",
   waste_sub: "Recogidas en las próximas dos semanas",
   waste_none: "No hay recogidas en las próximas dos semanas.",
   rp_motion: "Presencia",

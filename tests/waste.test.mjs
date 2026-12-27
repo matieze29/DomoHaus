@@ -384,3 +384,33 @@ test("wasteLinks belongs to the house", async () => {
   const { HOUSE_KEYS } = await import(LIB + "store.js");
   assert.ok(HOUSE_KEYS.includes("wasteLinks"));
 });
+
+test("Spanish collection names are categorized distinctly", async () => {
+  const { wasteKind, wasteSources } = await import(LIB + "waste.js");
+  for (const [label, kind] of [["Basura general","rest"],["Sacas de césped","garden"],["Recogida de muebles y enseres","bulky"],["Papel y cartón","paper"],["Envases","yellow"],["Vidrio","glass"],["Orgánica","bio"]]) assert.equal(wasteKind(label).kind, kind, label);
+  const hass = fakeHass({ states: { "calendar.recogida_muebles": "off", "calendar.poda": "off", "calendar.familia": "off" } });
+  assert.deepEqual(wasteSources(hass).calendars, ["calendar.recogida_muebles", "calendar.poda"]);
+});
+
+test("manual schedules support one-off and repeating collections, no external calendar", async () => {
+  const { manualPickups, normalizeWasteSchedules, manualPickupDate } = await import(LIB + "waste.js");
+  const entries = [
+    { id: "1", kind: "garden", date: "2026-11-02", repeat: 7, label: "Sacas" },
+    { id: "2", kind: "bulky", date: "2026-11-11", repeat: 0, label: "Muebles" },
+    { id: "3", kind: "rest", date: "2026-10-12", repeat: 14, label: "Basura" },
+    { id: "4", kind: "other", date: "2026-02-31", repeat: 0, label: "Invalid" },
+  ];
+  assert.equal(normalizeWasteSchedules(entries).length, 3);
+  assert.equal(manualPickupDate("2026-02-31"), null);
+  const list = manualPickups(entries, { now: NOW, days: 15 });
+  assert.deepEqual(list.map((p) => [p.key,p.what]), [[day(9),"Basura"],[day(9),"Sacas"],[day(11),"Muebles"],[day(16),"Sacas"],[day(23),"Basura"],[day(23),"Sacas"]]);
+});
+
+test("manual events beyond two weeks appear, duplicates are removed, and storage supports schedules", async () => {
+  const { manualPickups, mergeWastePickups } = await import(LIB + "waste.js");
+  const { HOUSE_KEYS } = await import(LIB + "store.js");
+  const list = manualPickups([{ id: "a", kind: "bulky", date: "2026-12-12", repeat: 0, label: "Muebles" }], { now: NOW });
+  assert.equal(list.length, 1);
+  assert.equal(mergeWastePickups([{ ...list[0], src: "cal" }], list).length, 1);
+  assert.ok(HOUSE_KEYS.includes("wasteSchedules"));
+});

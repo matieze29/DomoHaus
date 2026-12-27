@@ -1,7 +1,10 @@
+import { FEATURE_EN, FEATURE_ES } from "./feature_strings.js";
 import { EN_POP, DE_POP } from "./i18n_popups.js";
 // Texts: German and English here, other languages in lang/; follows Home Assistant's language.
 
 const EN = {
+
+
   cal_month: "Month",
   cal_week: "Week",
   cal_new_event: "New event",
@@ -398,7 +401,7 @@ export async function setLanguage(lang) {
 export const currentLang = () => (dict === DE ? "de" : dict === EN ? "en" : Object.keys(loaded).find((k) => loaded[k] === dict) || "en");
 
 export function t(key, vars) {
-  let s = dict[key] ?? EN[key] ?? key;
+  let s = dict[key] ?? (currentLang() === "es" ? FEATURE_ES[key] : undefined) ?? FEATURE_EN[key] ?? EN[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v);
   return s;
 }

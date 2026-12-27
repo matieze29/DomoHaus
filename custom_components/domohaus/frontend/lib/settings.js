@@ -1,5 +1,5 @@
 // Settings sheet: changes show live on the dashboard behind it.
-import { h, icon, toggleSwitch, domainOf, entityName, fmtState } from "./util.js";
+import { h, icon, toggleSwitch, domainOf, entityName, fmtState, uid } from "./util.js";
 import { isStartPanel, panelPathOf } from "./defaultpanel.js";
 import { carDevices, carName, carSlots, carImageUrl, carFuelCandidates } from "./car.js";
 import { openSheet, confirmDialog, addDialog } from "./dialogs.js";
@@ -20,7 +20,7 @@ import { missingIntegrations, integrationLink, INTG_AREAS, asideIntegrations } f
 import { noticesSection } from "./notices.js";
 import { setPref } from "./userprefs.js";
 import { takeSettings } from "./store.js";
-import { WASTE_MARKS, WASTE_KINDS, LINK_DOMAINS, wasteKind } from "./waste.js";
+import { WASTE_MARKS, WASTE_KINDS, LINK_DOMAINS, WASTE_TYPES, WASTE_REPEATS, wasteColor, dayKey, manualPickupDate, normalizeWasteSchedules, manualPickups, mergeWastePickups } from "./waste.js";
 import { powerSensors, gridRate, solarName, gridMeters } from "./energy.js";
 import { batteryKey, batteryName, socSensors, deviceSoc } from "./battery.js";
 import { meterSensors, deviceName, houseAppliances } from "./usage.js";
@@ -237,13 +237,13 @@ export const groupedKeys = () => SET_GROUPS.flatMap((g) => g.keys);
  */
 function wasteLinksBlock(ctx, s, S, draw) {
   const links = s.wasteLinks || {};
-  const upcoming = ctx._waste?.list || [];
+  const upcoming = mergeWastePickups(ctx._waste?.list, manualPickups(s.wasteSchedules));
   const nameOf = (kind) => upcoming.find((p) => p.kind === kind)?.what;
   const kinds = WASTE_KINDS.filter((k) => nameOf(k) || links[k]);
   const set = (kind, v) => { S.update((x) => { const l = { ...(x.wasteLinks || {}) }; if (v) l[kind] = v; else delete l[kind]; x.wasteLinks = Object.keys(l).length ? l : null; }); ctx.rerender?.(); draw(); };
   const rows = kinds.map((kind) => {
     const l = links[kind];
-    const color = wasteKind(nameOf(kind) || kind).color;
+    const color = wasteColor(kind);
     const st = l && ctx.hass.states[l.entity];
     const pick = h("button", { class: "hp-chip" }, icon(l ? "mdi:link-variant" : "mdi:plus"), l ? (st?.attributes.friendly_name || l.entity) : t("waste_link_pick"));
     pick.addEventListener("click", () => wasteLinkPicker(ctx, nameOf(kind) || t("waste"), l?.entity || null, (id) => set(kind, { entity: id, on: l?.on === "due" ? "due" : "out" })));
@@ -265,6 +265,64 @@ function wasteLinksBlock(ctx, s, S, draw) {
   return h("div", { class: "hp-waste-links" },
     h("div", { class: "hp-set-label" }, h("span", {}, icon("mdi:link-variant"), " ", t("waste_links")), h("small", {}, t("waste_links_hint"))),
     ...(rows.length ? rows : [h("p", { class: "hp-muted small" }, t("waste_links_none"))]));
+}
+
+/** Local collection schedule editor. No calendar or external service is required. */
+function wasteScheduleBlock(ctx, s, S, draw) {
+  const schedules = normalizeWasteSchedules(s.wasteSchedules);
+  const titleOf = (e) => e.label || t("waste_type_" + e.kind);
+  const select = (options) => h("select", { class: "hp-input", style: { width: "100%", minWidth: "0" } }, options);
+  const kind = select(WASTE_TYPES.map((k) => h("option", { value: k }, t("waste_type_" + k))));
+  const label = h("input", { class: "hp-input", type: "text", placeholder: t("waste_custom_name"), maxlength: 120, style: { width: "100%" } });
+  const date = h("input", { class: "hp-input", type: "date", value: dayKey(new Date()), style: { width: "100%" } });
+  const repeat = select(WASTE_REPEATS.map((n) => h("option", { value: String(n) }, t("waste_repeat_" + n))));
+  const error = h("small", { role: "alert", class: "hp-muted" });
+  const save = h("button", { class: "hp-chip", type: "button" }, icon("mdi:plus"), t("waste_add_schedule"));
+  const reset = h("button", { class: "hp-chip", type: "button", hidden: true }, t("cancel"));
+  let editing = null;
+  const clear = () => {
+    editing = null; kind.value = "rest"; label.value = ""; date.value = dayKey(new Date()); repeat.value = "0";
+    save.replaceChildren(icon("mdi:plus"), t("waste_add_schedule")); reset.hidden = true; error.textContent = "";
+  };
+  reset.addEventListener("click", clear);
+  save.addEventListener("click", () => {
+    if (!manualPickupDate(date.value) || (kind.value === "other" && !label.value.trim())) {
+      error.textContent = t("waste_schedule_invalid"); return;
+    }
+    const entry = { id: editing || uid(), kind: kind.value, label: label.value.trim(), date: date.value, repeat: Number(repeat.value) };
+    S.update((x) => {
+      const current = normalizeWasteSchedules(x.wasteSchedules);
+      x.wasteSchedules = [...current.filter((e) => e.id !== entry.id), entry];
+      if (!current.length && x.wasteAlways == null) x.wasteAlways = true;
+    });
+    ctx.rerender?.(); draw();
+  });
+  const edit = (e) => {
+    editing = e.id; kind.value = e.kind; label.value = e.label; date.value = e.date; repeat.value = String(e.repeat);
+    save.replaceChildren(icon("mdi:check"), t("save")); reset.hidden = false; error.textContent = "";
+    kind.focus();
+  };
+  const rows = schedules.map((e) => {
+    const pencil = h("button", { class: "hp-round small", "aria-label": t("waste_edit_schedule") }, icon("mdi:pencil-outline"));
+    pencil.addEventListener("click", () => edit(e));
+    const rm = h("button", { class: "hp-round small", "aria-label": t("remove") }, icon("mdi:close"));
+    rm.addEventListener("click", () => {
+      S.update((x) => { x.wasteSchedules = normalizeWasteSchedules(x.wasteSchedules).filter((v) => v.id !== e.id); });
+      ctx.rerender?.(); draw();
+    });
+    return h("div", { class: "hp-set-row" },
+      h("div", { class: "hp-set-label" }, h("span", {}, h("span", { class: "hp-waste-dot", style: `--bin:${wasteColor(e.kind)}` }), " ", titleOf(e)),
+        h("small", {}, e.date + " · " + t("waste_repeat_" + e.repeat))),
+      h("div", { class: "hp-notice-ctl" }, pencil, rm));
+  });
+  const field = (name, control) => h("label", { style: { display: "grid", gap: "4px", minWidth: "0" } }, h("small", {}, name), control);
+  return h("div", { class: "hp-waste-links" },
+    h("div", { class: "hp-set-label" }, h("span", {}, icon("mdi:calendar-clock"), " ", t("waste_schedules")), h("small", {}, t("waste_schedules_hint"))),
+    ...rows,
+    h("div", { style: { display: "grid", gap: "9px", padding: "8px 0" } },
+      field(t("waste_type"), kind), field(t("waste_custom_name"), label),
+      field(t("waste_first_date"), date), field(t("waste_repeat"), repeat),
+      error, h("div", { class: "hp-notice-ctl", style: { flexWrap: "wrap" } }, save, reset)));
 }
 
 /** Pick the entity for a bin: every helper, switch and binary sensor, the ones that sound like waste first. */
@@ -1071,6 +1129,7 @@ export function openSettings(ctx) {
           return b;
         })), t("waste_mark_hint")), "wasteMark") : null,
         // A kind of bin linked to an entity: the chip and the popup follow it on every panel.
+        cats.waste ? ruled(wasteScheduleBlock(ctx, s, S, draw), "wasteSchedules") : null,
         cats.waste ? ruled(wasteLinksBlock(ctx, s, S, draw), "wasteLinks") : null,
         ],
         appliances: () => [

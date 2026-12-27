@@ -1,3 +1,4 @@
+import { openProgramming } from "./programming.js";
 // Layouts and the building blocks they share: home status, scenes, room cards, room view, room menu.
 import { isTodoKey, todoOfKey, todoCard, TODO_PREFIX } from "./todocard.js";
 import { MEALS_KEY, mealsCard, mealCalendars } from "./meals.js";
@@ -40,7 +41,7 @@ import { babyCamera, babyMotion, babyCry, babyAreaOf, openBaby } from "./baby.js
 import { doorbells } from "./doorbell.js";
 import { snapshotUrl } from "./camera.js";
 import { ago, since } from "./popkit.js";
-import { wasteSources, loadPickups, openWaste, whenText, chipPickups, wasteMarkKind, WASTE_MARKS, nextPickups, chipWhat, openPickups } from "./waste.js";
+import { wasteSources, loadPickups, openWaste, whenText, chipPickups, wasteMarkKind, WASTE_MARKS, nextPickups, chipWhat, openPickups, manualPickups, normalizeWasteSchedules, mergeWastePickups, WASTE_HORIZON } from "./waste.js";
 import { noticesBlock, airLimits } from "./notices.js";
 import { xmasPrefs, xmasDevices, xmasChipShown, xmasEnabled, openChristmas, xmasOnNowFilter } from "./christmas.js";
 import { hasParcels, incomingParcels, deliveredParcels, parcelChipText, openParcels, shownParcels, comesToday } from "./parcels.js";
@@ -177,9 +178,9 @@ export function statusBlock(ctx, { compact = false } = {}) {
  * The home at a glance: round category chips (light, climate, security, energy, today) and "All lights off".
  * Each chip leads to its page where there is one.
  */
-export const CAT_DEFAULTS = { light: true, climate: true, shades: true, security: true, energy: true, today: true, waste: true, parcels: true, fuel: true, maint: true, leave: true, modes: true, xmas: true, appliances: true, media: true, motion: false };
+export const CAT_DEFAULTS = { light: true, climate: true, shades: true, security: true, energy: true, today: true, waste: true, programming: true, parcels: true, fuel: true, maint: true, leave: true, modes: true, xmas: true, appliances: true, media: true, motion: false };
 
-export const CAT_ORDER = ["light", "climate", "shades", "security", "energy", "today", "waste", "parcels", "appliances", "media", "motion", "fuel", "maint", "leave", "modes", "xmas"];
+export const CAT_ORDER = ["light", "climate", "shades", "security", "energy", "today", "waste", "programming", "parcels", "appliances", "media", "motion", "fuel", "maint", "leave", "modes", "xmas"];
 
 export function homeCats(ctx) {
   const box = h("div", { class: "hp-cats" });
@@ -216,8 +217,10 @@ export function homeCats(ctx) {
   const hasAgenda = ctx.agenda.calendars().length;
   const today = hasAgenda ? chip("today", "mdi:calendar-blank-outline", t("today"), () => openCalendar(ctx)) : null;
   // Waste: only when a waste calendar is there, and on Home only the day before and on the day of a pickup.
-  const hasWaste = (() => { const w = wasteSources(ctx.hass, ctx.settings.s.hide); return w.calendars.length + w.sensors.length > 0; })();
-  const waste = hasWaste ? chip("waste", "mdi:delete-variant", t("waste"), () => openWaste(ctx, ctx._waste?.list || [])) : null;
+  const hasWaste = (() => { const w = wasteSources(ctx.hass, ctx.settings.s.hide); return w.calendars.length + w.sensors.length > 0 || normalizeWasteSchedules(ctx.settings.s.wasteSchedules).length > 0; })();
+  const waste = hasWaste ? chip("waste", "mdi:delete-variant", t("waste"), () => openWaste(ctx, mergeWastePickups(ctx._waste?.list, manualPickups(ctx.settings.s.wasteSchedules)))) : null;
+  const programming = ctx.hass.user?.is_admin ? chip("programming", "mdi:calendar-clock", t("program_title"), () => openProgramming(ctx)) : null;
+  if (programming) programming.val.textContent = t("program_sub_short");
   // Parcels: only with a parcel integration, and on Home only while one is coming or just came.
   const parcels = hasParcels(ctx.hass) ? chip("parcels", "mdi:package-variant-closed", t("parcels"), () => openParcels(ctx)) : null;
   // Fuel prices: only with the Tankerkönig integration; on by default, and hidden only by hand (#178).
@@ -359,11 +362,11 @@ export function homeCats(ctx) {
       const hide = JSON.stringify(ctx.settings.s.hide || {});
       if (!c || (Date.now() - c.at > 1800e3 || c.day !== day || c.hide !== hide) && !c.loading) {
         ctx._waste = { ...(c || { list: [] }), at: Date.now(), day, hide, loading: true };
-        loadPickups(hass, (cal, start, end) => getWhenReady(() => ctx.hass, `calendars/${cal}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`), { hide: ctx.settings.s.hide })
+        loadPickups(hass, (cal, start, end) => getWhenReady(() => ctx.hass, `calendars/${cal}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`), { hide: ctx.settings.s.hide, days: WASTE_HORIZON })
           .then((list) => { ctx._waste = { list, at: Date.now(), day, hide, loading: false }; box.update(ctx.hass); })
           .catch(() => { ctx._waste = { ...ctx._waste, loading: false }; });
       }
-      const all = ctx._waste?.list || [];
+      const all = mergeWastePickups(ctx._waste?.list, manualPickups(ctx.settings.s.wasteSchedules));
       // Bins marked as taken out in the popup don't count for the chip any more.
       const list = openPickups(all, ctx.settings.s.wasteCleared, hass, ctx.settings.s.wasteLinks);
       const soonDays = chipPickups(list, ctx.settings.s.wasteDone);
@@ -373,7 +376,7 @@ export function homeCats(ctx) {
       const shownDays = always ? nextPickups(list, ctx.settings.s.wasteDone) : soonDays;
       const first = shownDays[0];
       const same = first ? shownDays.filter((p) => p.key === first.key) : [];
-      waste.hidden = !first && !editing;
+      waste.hidden = !first && !editing && !(always && normalizeWasteSchedules(ctx.settings.s.wasteSchedules).length);
       waste.classList.toggle("active", !!soonDays[0]);
       if (first) {
         waste.val.textContent = `${whenText(hass, first.day)}: ${chipWhat(same)}`;
